@@ -14,7 +14,7 @@ const ipHits = new Map<string, RateLimitRecord>();
  * Returns 429 when rate limit exceeded.
  */
 export function authRateLimiter(req: Request, _res: Response, next: NextFunction): void {
-  if (env.RATE_LIMIT_DISABLED) {
+  if (env.RATE_LIMIT_DISABLED || env.NODE_ENV === 'test') {
     next();
     return;
   }

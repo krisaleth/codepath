@@ -10,6 +10,7 @@
     "dev:web": "pnpm --filter web run dev"
   },
   "devDependencies": {
+    "firebase-tools": "^15.37.0",
     "typescript": "^5.7.2"
   }
 }
