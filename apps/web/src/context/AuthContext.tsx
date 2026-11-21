@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, AuthResponse } from '../types/auth';
 import { apiFetch, setAccessToken } from '../api/client';
 
@@ -15,13 +15,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const hasInitialized = useRef(false);
 
   // Initialize session on mount via refresh endpoint (NFR-05)
+  // Protected against React 18 StrictMode double-mount race conditions
   useEffect(() => {
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
+
     async function initAuth() {
       try {
         const res = await apiFetch<AuthResponse>('/auth/refresh', { method: 'POST' });
-        if (res.success && res.data) {
+        if (res?.data) {
           setAccessToken(res.data.accessToken);
           setUser(res.data.user);
         }

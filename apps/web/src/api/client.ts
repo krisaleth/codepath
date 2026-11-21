@@ -12,6 +12,37 @@ export function getAccessToken(): string | null {
   return currentAccessToken;
 }
 
+let refreshPromise: Promise<boolean> | null = null;
+
+async function doTokenRefresh(): Promise<boolean> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+        });
+
+        if (refreshRes.ok) {
+          const refreshData: AuthResponse = await refreshRes.json();
+          currentAccessToken = refreshData.data.accessToken;
+          return true;
+        } else {
+          currentAccessToken = null;
+          return false;
+        }
+      } catch {
+        currentAccessToken = null;
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
 /**
  * Standard fetch wrapper supporting automatic token injection,
  * credentials inclusion (NFR-05 httpOnly cookie), and automatic refresh retry on 401.
@@ -37,28 +68,14 @@ export async function apiFetch<T>(
 
   // If 401 and not already refreshing, attempt refresh rotation (NFR-05, Diagram 4.4)
   if (response.status === 401 && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
-    try {
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+    const success = await doTokenRefresh();
+    if (success && currentAccessToken) {
+      headers.set('Authorization', `Bearer ${currentAccessToken}`);
+      response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers,
         credentials: 'include',
       });
-
-      if (refreshRes.ok) {
-        const refreshData: AuthResponse = await refreshRes.json();
-        currentAccessToken = refreshData.data.accessToken;
-        headers.set('Authorization', `Bearer ${currentAccessToken}`);
-        // Retry initial request with new access token
-        response = await fetch(`${API_BASE}${endpoint}`, {
-          ...options,
-          headers,
-          credentials: 'include',
-        });
-      } else {
-        currentAccessToken = null;
-      }
-    } catch {
-      currentAccessToken = null;
     }
   }
 

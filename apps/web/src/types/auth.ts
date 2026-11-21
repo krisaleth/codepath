@@ -11,7 +11,6 @@ export interface User {
 }
 
 export interface AuthResponse {
-  success: boolean;
   data: {
     user: User;
     accessToken: string;
@@ -19,5 +18,6 @@ export interface AuthResponse {
   error?: {
     code: string;
     message: string;
+    details?: unknown[];
   };
 }
