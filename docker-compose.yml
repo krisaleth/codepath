@@ -1,0 +1,73 @@
+services:
+  firebase-emulator:
+    build:
+      context: .
+      dockerfile: infra/firebase-emulator/Dockerfile
+    container_name: codepath-firebase-emulator
+    restart: unless-stopped
+    ports:
+      - "8080:8080" # Firestore emulator port
+      - "4000:4000" # Firebase Emulator Suite UI
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    container_name: codepath-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: codepath-api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080
+      - GCLOUD_PROJECT=codepath-local
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=local-dev-jwt-secret-min-32-chars-long-codepath!
+      - JWT_REFRESH_SECRET=local-dev-jwt-refresh-secret-min-32-chars-long-codepath!
+      - JWT_ACCESS_EXPIRATION=15m
+      - JWT_REFRESH_EXPIRATION_DAYS=7
+      - CORS_ORIGIN=http://localhost:5173
+      - COOKIE_DOMAIN=localhost
+      - COOKIE_SECURE=false
+      - COOKIE_SAME_SITE=lax
+    depends_on:
+      firebase-emulator:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: codepath-web
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  redis_data:
