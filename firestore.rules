@@ -1,0 +1,9 @@
+// Firestore Security Rules for CodePath
+// BR-05, BR-09, §1.2: All client access is strictly denied.
+// All data access must be routed through API and workers using Firebase Admin SDK.
+rules_version = '2';
+service cloud.firestore {
+  match /{document=**} {
+    allow read, write: if false;
+  }
+}

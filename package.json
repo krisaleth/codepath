@@ -1,0 +1,15 @@
+{
+  "name": "codepath",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodePath online coding education and automated grading platform",
+  "scripts": {
+    "build": "pnpm --filter \"./packages/*\" --filter \"./apps/*\" run build",
+    "test": "pnpm --filter \"./packages/*\" --filter \"./apps/*\" run test",
+    "dev:api": "pnpm --filter api run dev",
+    "dev:web": "pnpm --filter web run dev"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
