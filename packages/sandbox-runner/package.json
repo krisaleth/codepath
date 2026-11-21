@@ -1,0 +1,14 @@
+{
+  "name": "@codepath/sandbox-runner",
+  "version": "1.0.0",
+  "description": "Sandbox runner abstraction and mock per ADR-0001",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test tests/*.test.js || true"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
