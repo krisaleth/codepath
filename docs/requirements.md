@@ -105,7 +105,7 @@ Khóa học (Course)
 ```
 
 - **TEXT:** nội dung Markdown.
-- **VIDEO:** đường dẫn video bên ngoài (không upload file trong MVP).
+- **VIDEO:** đường dẫn bên ngoài hoặc tệp MP4/WebM tải lên R2, tối đa 200 MiB. Hệ thống kiểm tra quyền xem bài học trước khi cấp URL phát tạm thời.
 - **CODING:** bài tập lập trình gồm đề bài, mã khởi tạo (starter code), ngôn ngữ cho phép, giới hạn thời gian/bộ nhớ và các test case.
 - **QUIZ:** bộ câu hỏi trắc nghiệm (một đáp án hoặc nhiều đáp án) dùng để luyện tập. Mỗi mục QUIZ có **điểm đạt** (mặc định 70%) và cho làm lại không giới hạn.
 - **Bài đánh giá:** bài kiểm tra có giới hạn thời gian gắn với khóa học (§3.4), nằm ngoài cây Chương/Mục và không tính vào phần trăm tiến độ. Khi tạo, câu hỏi và bài tập được **sao chép** từ các mục QUIZ, CODING; sửa mục gốc không làm đổi bài đánh giá.
@@ -204,7 +204,7 @@ Quy tắc:
 ### 3.5 Tiến độ học tập
 
 - Tiến độ lưu theo `(người học, mục học)`: chưa học / hoàn thành.
-- Mục TEXT và VIDEO hoàn thành khi người học đánh dấu; mục CODING hoàn thành khi có bài nộp `ACCEPTED`; mục QUIZ hoàn thành khi điểm từ điểm đạt của mục trở lên (điểm của mục là điểm cao nhất các lần làm; đã hoàn thành thì không mất trạng thái khi lần làm sau thấp hơn).
+- Mục TEXT hoàn thành khi người học xác nhận ở cuối bài. Mục VIDEO dùng tệp tải lên và hoàn thành khi hệ thống ghi nhận đã phát ít nhất 90% thời lượng. Mục CODING hoàn thành khi có bài nộp `ACCEPTED`. Mục QUIZ hoàn thành khi đạt điểm tối thiểu, lưu điểm cao nhất và giữ trạng thái đã hoàn thành.
 - Phần trăm tiến độ khóa học = số mục hoàn thành ÷ tổng số mục hiện có, làm tròn xuống. Khi giảng viên thêm hoặc xóa mục, phần trăm được tính lại theo tổng mới.
 - Tiến độ gắn với `(người học, mục học)`, không phụ thuộc bản ghi ghi danh: hủy ghi danh vẫn giữ tiến độ, ghi danh lại thì khôi phục. Khóa học `ARCHIVED` không cho ghi danh mới, nên người học hủy ghi danh khóa này sẽ không ghi danh lại được.
 - Bài đánh giá không được tính vào phần trăm tiến độ khóa học.
@@ -232,12 +232,14 @@ Mọi mã người dùng được xem là **không đáng tin cậy**. Mỗi l�
 
 | ID | Yêu cầu |
 |---|---|
-| FR-01 | Người dùng đăng ký (email, mật khẩu, tên hiển thị, vai trò `LEARNER` hoặc `INSTRUCTOR`) và đăng nhập. |
+| FR-01 | Người dùng đăng ký (email, mật khẩu, tên hiển thị, vai trò `LEARNER` hoặc `INSTRUCTOR`) và xác nhận OTP gửi đến email trước khi hệ thống tạo tài khoản và cấp phiên đăng nhập. |
 | FR-02 | Người dùng đăng xuất và xem hồ sơ của mình. |
 | FR-03 | Hệ thống phân quyền theo vai trò trên mọi endpoint được bảo vệ. |
 | FR-04 | Admin vô hiệu hóa và kích hoạt lại tài khoản; token hiện có của tài khoản bị vô hiệu hóa không còn hiệu lực ngay lập tức. |
-| FR-05 | Người dùng chỉnh sửa hồ sơ (tên hiển thị, giới thiệu, ảnh đại diện dạng URL) và đổi mật khẩu. |
+| FR-05 | Người dùng chỉnh sửa tên hiển thị và giới thiệu, tải ảnh đại diện lên hoặc dùng hình ẩn danh mặc định, đổi mật khẩu hoặc đặt lại mật khẩu bằng OTP gửi tới email của tài khoản đang hoạt động. |
 | FR-06 | Admin xem, tìm kiếm, lọc người dùng theo vai trò và trạng thái. Admin không thể tự vô hiệu hóa mình hoặc quản trị viên đang hoạt động cuối cùng. |
+
+Yêu cầu đặt lại mật khẩu trả về cùng thông báo cho mọi email hợp lệ về định dạng. OTP đặt lại có 6 chữ số, hiệu lực 10 phút, chỉ dùng một lần và hết hiệu lực sau 5 lần nhập sai. Gửi lại mã thay thế mã trước đó. Mỗi email được yêu cầu mã tối đa 5 lần mỗi giờ, cách nhau ít nhất 60 giây. Khi đặt mật khẩu mới thành công, hệ thống thu hồi mọi phiên đăng nhập của tài khoản và yêu cầu đăng nhập lại.
 
 ### 4.2 Khám phá khóa học
 
@@ -348,7 +350,7 @@ Mọi mã người dùng được xem là **không đáng tin cậy**. Mỗi l�
 
 | ID | Yêu cầu |
 |---|---|
-| NFR-01 | Mật khẩu được băm bằng bcrypt (cost ≥ 10) hoặc argon2; độ dài tối thiểu 8 ký tự. |
+| NFR-01 | Mật khẩu mới băm bằng scrypt với salt riêng, N = 32768, r = 8 và p = 3. Mật khẩu bcrypt tương thích được chuyển đổi sau khi đăng nhập thành công. Mật khẩu mới dài ít nhất 8 ký tự. |
 | NFR-02 | Endpoint được bảo vệ phải kiểm tra xác thực và phân quyền ở phía máy chủ. |
 | NFR-03 | Toàn bộ dữ liệu đầu vào API được kiểm tra bằng Zod trước khi xử lý. |
 | NFR-04 | Bí mật (khóa JWT, khóa service account Firebase) lưu trong biến môi trường, không đưa vào Git; có sẵn `.env.example`. |
@@ -392,10 +394,9 @@ Các mục sau **không** nằm trong MVP:
 - Thi đấu lập trình (contest), bảng xếp hạng toàn hệ thống
 - IDE nhiều file, quản lý dự án, terminal tương tác, debugger
 - Môi trường cho framework đầy đủ (web server, cơ sở dữ liệu trong sandbox)
-- Tải tệp video lên hệ thống (chỉ dùng liên kết ngoài)
 - Ứng dụng di động gốc
 - Đánh giá/xếp hạng khóa học, diễn đàn thảo luận
-- Email xác minh, quên mật khẩu, thông báo email
+- Thông báo email ngoài luồng đăng ký và đặt lại mật khẩu
 - Nhiều vai trò trên một tài khoản
 
 ---

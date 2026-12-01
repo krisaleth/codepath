@@ -189,9 +189,9 @@ Ghi chú: UC-07 điều hướng sang UC-08, UC-09 (mục CODING) và UC-29 (m�
 | **Tác nhân** | Khách |
 | **Mô tả** | Khách tạo tài khoản mới để học hoặc giảng dạy. |
 | **Tiền điều kiện** | Khách chưa đăng nhập. |
-| **Hậu điều kiện** | Tài khoản mới ở trạng thái hoạt động; người dùng đã đăng nhập. |
-| **Luồng chính** | 1. Khách mở trang đăng ký.<br>2. Nhập email, mật khẩu, tên hiển thị và chọn vai trò (`LEARNER` hoặc `INSTRUCTOR`).<br>3. Hệ thống kiểm tra dữ liệu và tính duy nhất của email.<br>4. Hệ thống lưu mật khẩu dạng băm và tạo tài khoản.<br>5. Hệ thống đăng nhập và chuyển đến trang chủ. |
-| **Luồng thay thế / ngoại lệ** | 3a. Email đã tồn tại → báo lỗi, giữ lại dữ liệu đã nhập.<br>3b. Mật khẩu dưới 8 ký tự hoặc dữ liệu sai định dạng → báo lỗi từng trường.<br>3c. Vai trò là `ADMIN` hoặc giá trị lạ → từ chối (400).<br>\*. Vượt giới hạn tần suất → lỗi 429. |
+| **Hậu điều kiện** | Email của tài khoản mới đã được xác nhận; tài khoản hoạt động và người dùng đã đăng nhập. |
+| **Luồng chính** | 1. Khách mở trang đăng ký.<br>2. Nhập email, mật khẩu, tên hiển thị và chọn vai trò (`LEARNER` hoặc `INSTRUCTOR`).<br>3. Hệ thống kiểm tra dữ liệu và gửi mã OTP 6 chữ số đến email.<br>4. Khách nhập đúng mã còn hiệu lực. Hệ thống tiêu thụ mã, lưu mật khẩu dạng băm và tạo tài khoản đã xác nhận.<br>5. Hệ thống đăng nhập và chuyển đến trang chủ. |
+| **Luồng thay thế / ngoại lệ** | 3a. Email đã tồn tại → báo lỗi, giữ lại dữ liệu đã nhập.<br>3b. Mật khẩu dưới 8 ký tự hoặc dữ liệu sai định dạng → báo lỗi từng trường.<br>3c. Vai trò là `ADMIN` hoặc giá trị lạ → từ chối (400).<br>3d. Gửi email thất bại → báo lỗi và giữ dữ liệu đã nhập.<br>4a. Mã sai, hết hạn sau 10 phút hoặc đã dùng → từ chối xác nhận.<br>4b. Sai 5 lần → yêu cầu mã mới. Gửi lại sau ít nhất 60 giây và vô hiệu mã cũ.<br>\*. Vượt giới hạn tần suất → lỗi 429. |
 | **Quy tắc liên quan** | NFR-01, NFR-03, NFR-06; AC-31 |
 
 ### UC-02 — Đăng nhập / đăng xuất
@@ -225,7 +225,7 @@ Ghi chú: UC-07 điều hướng sang UC-08, UC-09 (mục CODING) và UC-29 (m�
 | **Mô tả** | Người học duyệt đề cương và học từng mục. Mục TEXT, VIDEO học trực tiếp; mục CODING và QUIZ chuyển sang use case riêng. |
 | **Tiền điều kiện** | Đã đăng nhập và đã ghi danh khóa học `PUBLISHED` hoặc `ARCHIVED`; hoặc mục được mở là mục xem thử. |
 | **Hậu điều kiện** | Tiến độ mục được cập nhật khi đánh dấu hoàn thành; phần trăm tiến độ khóa học được tính lại. |
-| **Luồng chính** | 1. Người học mở trang học, xem đề cương theo chương và mục kèm trạng thái hoàn thành.<br>2. Người học chọn một mục.<br>3. Hệ thống kiểm tra quyền truy cập theo ID mục (BR-05).<br>4. Hệ thống hiển thị theo loại mục: TEXT (Markdown đã làm sạch), VIDEO (liên kết ngoài), CODING (chuyển sang UC-08, UC-09), QUIZ (chuyển sang UC-29).<br>5. Với mục TEXT, VIDEO, người học nhấn "Đánh dấu hoàn thành".<br>6. Hệ thống lưu tiến độ theo `(người học, mục học)` và tính lại phần trăm tiến độ khóa học. |
+| **Luồng chính** | 1. Người học mở trang học, xem đề cương theo chương và mục kèm trạng thái hoàn thành.<br>2. Người học chọn một mục.<br>3. Hệ thống kiểm tra quyền truy cập theo ID mục (BR-05).<br>4. Hệ thống hiển thị theo loại mục gồm TEXT (văn bản đã làm sạch), VIDEO (phát tệp đã tải lên), CODING (chuyển sang UC-08, UC-09) và QUIZ (chuyển sang UC-29).<br>5. Người học xác nhận đọc xong ở cuối bài TEXT. Mục VIDEO tự hoàn thành khi đã phát ít nhất 90% thời lượng.<br>6. Hệ thống lưu tiến độ theo `(người học, mục học)` và tính lại phần trăm tiến độ khóa học. |
 | **Luồng thay thế / ngoại lệ** | 3a. Chưa ghi danh và mục không phải xem thử → 403, không trả nội dung.<br>3b. Khóa học không tồn tại hoặc không `PUBLISHED` và người dùng chưa ghi danh → 404.<br>4a. Mục đã bị giảng viên xóa trong lúc đang mở → báo mục không còn tồn tại, quay về đề cương.<br>5a. Đánh dấu lặp lại → idempotent, không tạo bản ghi trùng.<br>6a. Giảng viên thêm hoặc xóa mục trong khi người học đang học → phần trăm tiến độ tính lại theo tổng mới (§3.5). |
 | **Quy tắc liên quan** | BR-05, BR-06, NFR-08, NFR-13, §3.5; FR-24, FR-25; AC-01, AC-11, AC-24 |
 
@@ -404,7 +404,7 @@ Ghi chú: UC-07 điều hướng sang UC-08, UC-09 (mục CODING) và UC-29 (m�
 
 | ID | Luồng chính tóm tắt | Ngoại lệ chính | Tham chiếu |
 |---|---|---|---|
-| UC-03 | Người dùng (Người học, Giảng viên, Admin) mở trang hồ sơ, sửa tên, giới thiệu, ảnh đại diện (URL) hoặc đổi mật khẩu (nhập mật khẩu cũ và mới). | Mật khẩu cũ sai; mật khẩu mới dưới 8 ký tự. | FR-02, FR-05; AC-41 |
+| UC-03 | Người dùng (Người học, Giảng viên, Admin) sửa hồ sơ, tải ảnh đại diện hoặc trở về hình ẩn danh, và đổi mật khẩu trong trang hồ sơ. Khi quên mật khẩu, người dùng mở liên kết ở trang đăng nhập, nhập email, xác nhận OTP và đặt mật khẩu mới. | Ảnh sai định dạng hoặc vượt 5 MiB; mật khẩu cũ sai; mật khẩu mới dưới 8 ký tự; OTP sai, hết hạn hoặc đã dùng. Tài khoản vô hiệu hóa không nhận mã đặt lại. | FR-02, FR-05; AC-41 |
 | UC-04 | Người dùng nhập từ khóa, chọn danh mục, ngôn ngữ, độ khó, sắp xếp; hệ thống trả danh sách khóa học `PUBLISHED` có phân trang. | Không có kết quả → hiển thị trạng thái rỗng. | FR-07, FR-08; AC-02, AC-03 |
 | UC-05 | Người dùng mở trang chi tiết: mô tả, giảng viên, đề cương, mục xem thử. Chỉ mục xem thử mở được nội dung; chủ khóa học và admin xem được toàn bộ nội dung (BR-05). | Khóa học không `PUBLISHED` hoặc không tồn tại → 404 (trừ chủ khóa học và admin). | FR-09, FR-24; BR-05; AC-01, AC-11, AC-45 |
 | UC-10 | Người học mở lịch sử bài nộp của một bài tập, xem verdict, điểm, thời gian và mã đã nộp. | Chỉ xem được bài nộp của chính mình. | FR-30; BR-07; AC-29 |

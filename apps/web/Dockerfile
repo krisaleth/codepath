@@ -1,15 +1,15 @@
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
-COPY packages/sandbox-runner ./packages/sandbox-runner
+COPY apps/sandbox-runner ./apps/sandbox-runner
 COPY apps/web ./apps/web
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter web run build
+RUN NODE_OPTIONS=--max-old-space-size=3072 pnpm --filter web run build
 
 FROM nginx:alpine AS runner
 

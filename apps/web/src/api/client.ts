@@ -3,19 +3,26 @@ import { AuthResponse } from '../types/auth';
 const API_BASE = '/api/v1';
 
 let currentAccessToken: string | null = null;
+let sessionVersion = 0;
 
 export function setAccessToken(token: string | null): void {
   currentAccessToken = token;
+  sessionVersion += 1;
 }
 
 export function getAccessToken(): string | null {
   return currentAccessToken;
 }
 
-let refreshPromise: Promise<boolean> | null = null;
+const sessionEndpoints = new Set([
+  '/auth/login', '/auth/register', '/auth/register/verify', '/auth/refresh', '/auth/logout', '/auth/me/password',
+  '/auth/password/reset/request', '/auth/password/reset',
+]);
+let refreshPromise: Promise<AuthResponse['data'] | null> | null = null;
 
-async function doTokenRefresh(): Promise<boolean> {
+export function refreshSession(): Promise<AuthResponse['data'] | null> {
   if (!refreshPromise) {
+    const refreshVersion = sessionVersion;
     refreshPromise = (async () => {
       try {
         const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
@@ -25,16 +32,19 @@ async function doTokenRefresh(): Promise<boolean> {
         });
 
         if (refreshRes.ok) {
-          const refreshData: AuthResponse = await refreshRes.json();
-          currentAccessToken = refreshData.data.accessToken;
-          return true;
-        } else {
-          currentAccessToken = null;
-          return false;
+          const { data }: AuthResponse = await refreshRes.json();
+          if (refreshVersion !== sessionVersion) {
+            return null;
+          }
+          currentAccessToken = data.accessToken;
+          return data;
         }
+        if (refreshRes.status === 401 && refreshVersion === sessionVersion) {
+          currentAccessToken = null;
+        }
+        return null;
       } catch {
-        currentAccessToken = null;
-        return false;
+        return null;
       } finally {
         refreshPromise = null;
       }
@@ -47,15 +57,22 @@ async function doTokenRefresh(): Promise<boolean> {
  * Standard fetch wrapper supporting automatic token injection,
  * credentials inclusion (NFR-05 httpOnly cookie), and automatic refresh retry on 401.
  */
-export async function apiFetch<T>(
+async function apiResponse(
   endpoint: string,
   options: RequestInit = {}
-): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  headers.set('Content-Type', 'application/json');
+): Promise<Response> {
+  const changesSession = sessionEndpoints.has(endpoint);
+  if (changesSession && refreshPromise) {
+    await refreshPromise;
+  }
 
-  if (currentAccessToken) {
-    headers.set('Authorization', `Bearer ${currentAccessToken}`);
+  const requestAccessToken = currentAccessToken;
+  const requestSessionVersion = sessionVersion;
+  const headers = new Headers(options.headers || {});
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  if (requestAccessToken) {
+    headers.set('Authorization', `Bearer ${requestAccessToken}`);
   }
 
   const config: RequestInit = {
@@ -66,28 +83,41 @@ export async function apiFetch<T>(
 
   let response = await fetch(`${API_BASE}${endpoint}`, config);
 
-  // If 401 and not already refreshing, attempt refresh rotation (NFR-05, Diagram 4.4)
-  if (response.status === 401 && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/login')) {
-    const success = await doTokenRefresh();
-    if (success && currentAccessToken) {
+  if (response.status === 401 && !changesSession && requestSessionVersion === sessionVersion) {
+    if (requestAccessToken === currentAccessToken) {
+      await refreshSession();
+    }
+    if (requestSessionVersion === sessionVersion && currentAccessToken && currentAccessToken !== requestAccessToken) {
       headers.set('Authorization', `Bearer ${currentAccessToken}`);
-      response = await fetch(`${API_BASE}${endpoint}`, {
-        ...options,
-        headers,
-        credentials: 'include',
-      });
+      response = await fetch(`${API_BASE}${endpoint}`, config);
     }
   }
 
-  const data = await response.json().catch(() => ({}));
-
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
     const errorMsg = data.error?.message || `Request failed with status ${response.status}`;
-    const err = new Error(errorMsg);
-    (err as unknown as { code?: string; status?: number }).code = data.error?.code;
-    (err as unknown as { code?: string; status?: number }).status = response.status;
-    throw err;
+    throw Object.assign(new Error(errorMsg), {
+      code: data.error?.code,
+      details: data.error?.details,
+      status: response.status,
+    });
   }
 
-  return data;
+  return response;
+}
+
+export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const response = await apiResponse(endpoint, options);
+  return response.json().catch(() => ({}));
+}
+
+export async function apiFetchBlob(endpoint: string, signal?: AbortSignal): Promise<Blob> {
+  const response = await apiResponse(endpoint, { signal });
+  return response.blob();
+}
+
+export function apiErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return 'Đã xảy ra lỗi. Vui lòng thử lại.';
+  const details = (error as Error & { details?: (string | { message: string })[] }).details;
+  return [error.message, ...(details ?? []).map((detail) => typeof detail === 'string' ? detail : detail.message)].join('\n');
 }

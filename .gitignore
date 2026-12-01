@@ -1,5 +1,6 @@
 # Phụ thuộc và kết quả build
 node_modules/
+.pnpm-store/
 dist/
 build/
 coverage/
@@ -38,7 +39,15 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Python (công cụ trong tools/)
+# Cấu hình trợ lý và tài nguyên minh họa cục bộ
+/.agents/
+/.claude/
+/.codex/
+/.cursor/
+/AGENTS.md
+/apps/web/public/home-learning-path.webp
+
+# Python (công cụ trong apps/tools/)
 __pycache__/
 *.pyc
 

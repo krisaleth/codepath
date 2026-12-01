@@ -14,8 +14,11 @@ export interface UserDocument {
   passwordHash: string;
   role: UserRole;
   isActive: boolean;
+  sessionVersion?: number;
+  emailVerifiedAt?: Timestamp;
   bio?: string;
   avatarUrl?: string | null;
+  avatarId?: string | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -31,6 +34,9 @@ export interface RefreshTokenDocument {
   expiresAt: Timestamp;
   createdAt: Timestamp;
   revokedAt: Timestamp | null;
+  sessionVersion?: number;
+  sessionRootHash?: string;
+  sessionRevokedAt?: Timestamp;
 }
 
 export interface UserResponse {
@@ -41,6 +47,7 @@ export interface UserResponse {
   isActive: boolean;
   bio?: string;
   avatarUrl?: string | null;
+  avatarId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

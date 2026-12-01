@@ -1,0 +1,50 @@
+# Local development only. Use a separate runner host with private transport in production.
+services:
+  sandbox-image:
+    profiles: [tools]
+    image: codepath-execution-sandbox:local
+    build:
+      context: .
+      dockerfile: infra/python-sandbox/Dockerfile
+    networks:
+      - sandbox-control
+
+  api:
+    env_file:
+      - ./secrets/sandbox.env
+    environment:
+      SANDBOX_URL: http://sandbox-gateway:8789
+    networks:
+      - sandbox-control
+    depends_on:
+      sandbox-gateway:
+        condition: service_healthy
+
+  sandbox-gateway:
+    build:
+      context: .
+      dockerfile: infra/sandbox-gateway/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./secrets/sandbox.env
+    environment:
+      SANDBOX_BIND_HOST: 0.0.0.0
+      SANDBOX_CONCURRENCY: ${SANDBOX_CONCURRENCY:-2}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - sandbox-control
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "docker image inspect codepath-execution-sandbox:local >/dev/null && node -e \"fetch('http://127.0.0.1:8789/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })\""]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+
+networks:
+  sandbox-control:
+    internal: true

@@ -1,15 +1,19 @@
-FROM node:20-alpine
+FROM node:24-bookworm-slim AS node-runtime
 
-# Install Java JRE (required for Firebase Firestore Emulator) and bash/curl
-RUN apk add --no-cache openjdk21-jre bash curl
+FROM eclipse-temurin:21-jre-noble
+COPY --from=node-runtime /usr/local/ /usr/local/
 
 # Install Firebase CLI
-RUN npm install -g firebase-tools
+RUN npm install -g firebase-tools@15.37.0
+
+# Download both emulators at build time so startup can pass its health check offline.
+RUN firebase setup:emulators:firestore && firebase setup:emulators:ui
 
 WORKDIR /app
 
 # Copy Firebase emulator configuration
-COPY firebase.json firestore.rules firestore.indexes.json ./
+COPY firebase.json firestore.indexes.json ./
+COPY apps/firestore.rules ./apps/firestore.rules
 
 EXPOSE 8080 4000
 

@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env*
+**/secrets
+**/*service-account*.json
+**/*.log
+**/tmp

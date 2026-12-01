@@ -1,26 +1,28 @@
 import { Request, Response, NextFunction } from 'express';
 import { env } from '../../config/env.js';
+import { clearLoginLimit } from '../../middlewares/rateLimiter.js';
 import { authService } from './auth.service.js';
+import { preparePasswordReset, resetPassword } from './password-reset.js';
+import { requestRegistrationOtp } from './registration-otp.js';
+import { refreshTokenTtlMs } from './token.utils.js';
 
 const COOKIE_NAME = 'refreshToken';
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: env.COOKIE_SECURE,
+  sameSite: env.COOKIE_SAME_SITE,
+  path: '/api/v1/auth',
+};
 
 function setRefreshTokenCookie(res: Response, refreshToken: string): void {
   res.cookie(COOKIE_NAME, refreshToken, {
-    httpOnly: true, // NFR-05: httpOnly cookie
-    secure: env.COOKIE_SECURE,
-    sameSite: env.COOKIE_SAME_SITE,
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    path: '/api/v1/auth',
+    ...refreshCookieOptions,
+    maxAge: refreshTokenTtlMs,
   });
 }
 
 function clearRefreshTokenCookie(res: Response): void {
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    secure: env.COOKIE_SECURE,
-    sameSite: env.COOKIE_SAME_SITE,
-    path: '/api/v1/auth',
-  });
+  res.clearCookie(COOKIE_NAME, refreshCookieOptions);
 }
 
 /**
@@ -32,7 +34,20 @@ export async function registerController(
   next: NextFunction
 ): Promise<void> {
   try {
-    const result = await authService.register(req.body);
+    const challenge = await requestRegistrationOtp(req.body.email);
+    res.status(202).json({ data: challenge });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyRegistrationController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await authService.verifyRegistration(req.body);
     setRefreshTokenCookie(res, result.refreshToken);
 
     res.status(201).json({
@@ -56,6 +71,7 @@ export async function loginController(
 ): Promise<void> {
   try {
     const result = await authService.login(req.body);
+    await clearLoginLimit(req.body.email.toLowerCase());
     setRefreshTokenCookie(res, result.refreshToken);
 
     res.status(200).json({
@@ -89,7 +105,7 @@ export async function refreshController(
       },
     });
   } catch (error) {
-    clearRefreshTokenCookie(res);
+    // Another browser request may already have set the replacement cookie.
     next(error);
   }
 }
@@ -104,7 +120,7 @@ export async function logoutController(
 ): Promise<void> {
   try {
     const rawRefreshToken = req.cookies?.[COOKIE_NAME];
-    await authService.logout(rawRefreshToken);
+    await authService.logout(rawRefreshToken, req.get('Authorization'));
     clearRefreshTokenCookie(res);
 
     res.status(200).json({
@@ -113,7 +129,6 @@ export async function logoutController(
       },
     });
   } catch (error) {
-    clearRefreshTokenCookie(res);
     next(error);
   }
 }
@@ -132,6 +147,44 @@ export async function getMeController(
         user: req.user,
       },
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateProfileController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = await authService.updateProfile(req.user!.id, req.body);
+    res.status(200).json({ data: { user } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function changePasswordController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    await authService.changePassword(req.user!.id, req.body);
+    clearRefreshTokenCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export function requestPasswordResetController(req: Request, res: Response): void {
+  const { challenge, deliver } = preparePasswordReset(req.body.email);
+  // Account lookup and SMTP delivery have no effect on the public response.
+  res.once('finish', () => {
+    void deliver().catch(() => console.error('Could not deliver password reset code'));
+  });
+  res.status(202).json({ data: challenge });
+}
+
+export async function resetPasswordController(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    await resetPassword(req.body);
+    await clearLoginLimit(req.body.email.toLowerCase());
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

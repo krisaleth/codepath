@@ -8,10 +8,14 @@
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test": "tsx --test tests/**/*.test.ts"
+    "test": "tsx --test tests/auth.integration.test.ts tests/env.test.ts tests/instructor.integration.test.ts tests/admin.integration.test.ts tests/learning.integration.test.ts tests/mvp.integration.test.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1177.0",
+    "@aws-sdk/s3-request-presigner": "^3.1177.0",
+    "@codepath/sandbox-runner": "workspace:*",
     "bcryptjs": "^2.4.3",
+    "bullmq": "^6.7.10",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -19,7 +23,11 @@
     "firebase-admin": "^13.0.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "zod": "^3.24.1"
+    "nodemailer": "^10.6.1",
+    "redis": "^6.4.0",
+    "sanitize-html": "^2.18.2",
+    "sharp": "^0.35.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -28,6 +36,8 @@
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.10.2",
+    "@types/nodemailer": "^8.0.2",
+    "@types/sanitize-html": "^2.16.2",
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",

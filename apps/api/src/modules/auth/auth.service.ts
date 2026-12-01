@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
+import type { Timestamp as FirestoreTimestamp, Transaction } from 'firebase-admin/firestore';
 import { db, FieldValue, Timestamp } from '../../db/firestore.js';
 import { AppError } from '../../errors/AppError.js';
 import {
@@ -8,12 +8,52 @@ import {
   UserDocument,
   UserResponse,
 } from '../../types/auth.types.js';
-import { RegisterInput, LoginInput } from './auth.schema.js';
+import { LoginInput, PasswordChangeInput, ProfileInput, VerifyRegistrationInput } from './auth.schema.js';
+import { canUpgradePassword, hashPassword, verifyPassword } from './passwords.js';
+import { checkRegistrationOtp } from './registration-otp.js';
 import {
   generateAccessToken,
   generateRefreshToken,
   hashToken,
+  isRefreshToken,
+  refreshTokenTtlMs,
+  verifyAccessToken,
 } from './token.utils.js';
+
+function prepareRefreshToken(userId: string, now: FirestoreTimestamp, sessionVersion: number, sessionRootHash?: string) {
+  const value = generateRefreshToken();
+  const tokenHash = hashToken(value);
+  const data: RefreshTokenDocument = {
+    userId,
+    tokenHash,
+    expiresAt: Timestamp.fromMillis(now.toMillis() + refreshTokenTtlMs),
+    createdAt: now,
+    revokedAt: null,
+    sessionVersion,
+  };
+  if (sessionRootHash) {
+    data.sessionRootHash = sessionRootHash;
+  }
+  return { value, data, ref: db.collection('refresh_tokens').doc(tokenHash) };
+}
+
+async function readRefreshSession(transaction: Transaction, rawRefreshToken: string) {
+  const tokenRef = db.collection('refresh_tokens').doc(hashToken(rawRefreshToken));
+  const snapshot = await transaction.get(tokenRef);
+  const token = snapshot.data() as RefreshTokenDocument | undefined;
+  if (!token) {
+    return;
+  }
+
+  // An existing refresh token without session metadata starts its own chain.
+  const root = token.sessionRootHash
+    ? await transaction.get(tokenRef.parent.doc(token.sessionRootHash))
+    : snapshot;
+  if (!root.exists || root.get('sessionRevokedAt')) {
+    return;
+  }
+  return { token, tokenRef, rootRef: root.ref };
+}
 
 export class AuthService {
   /**
@@ -28,6 +68,7 @@ export class AuthService {
       isActive: doc.isActive,
       bio: doc.bio || '',
       avatarUrl: doc.avatarUrl || null,
+      avatarId: doc.avatarId || null,
       createdAt: doc.createdAt?.toDate ? doc.createdAt.toDate().toISOString() : new Date().toISOString(),
       updatedAt: doc.updatedAt?.toDate ? doc.updatedAt.toDate().toISOString() : new Date().toISOString(),
     };
@@ -38,7 +79,7 @@ export class AuthService {
    * Traced rules: FR-01, NFR-01, NFR-03, NFR-05, NFR-12, NFR-13, AC-31.
    * Diagram 4.1 steps 1–14.
    */
-  public async register(input: RegisterInput): Promise<{
+  public async verifyRegistration(input: VerifyRegistrationInput): Promise<{
     user: UserResponse;
     accessToken: string;
     refreshToken: string;
@@ -46,44 +87,55 @@ export class AuthService {
     const normalizedEmail = input.email.trim().toLowerCase();
     const userId = crypto.randomUUID();
 
-    // NFR-01: Password hashed with bcrypt (cost >= 10)
-    const passwordHash = await bcrypt.hash(input.password, 10);
-
     const emailRef = db.collection('emails').doc(normalizedEmail);
     const userRef = db.collection('users').doc(userId);
 
-    const now = Timestamp.now();
-
-    const userData: UserDocument = {
-      id: userId,
-      email: input.email.trim(),
-      normalizedEmail,
-      displayName: input.displayName.trim(),
-      passwordHash,
-      role: input.role,
-      isActive: true, // Default active
-      bio: '',
-      avatarUrl: null,
-      createdAt: now,
-      updatedAt: now,
-    };
-
     // NFR-12 & NFR-13: Firestore transaction with deterministic email doc ID
     try {
-      await db.runTransaction(async (transaction) => {
+      const created = await db.runTransaction(async (transaction) => {
+        const otpRef = await checkRegistrationOtp(transaction, normalizedEmail, input.challengeId, input.otp);
+        if (!otpRef) {
+          return null;
+        }
         const emailDoc = await transaction.get(emailRef);
         if (emailDoc.exists) {
           throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'Email đã được đăng ký trong hệ thống');
         }
 
-        const emailData: EmailDocument = {
-          userId,
+        const passwordHash = await hashPassword(input.password);
+        const now = Timestamp.now();
+        const userData: UserDocument = {
+          id: userId,
+          email: input.email.trim(),
+          normalizedEmail,
+          displayName: input.displayName.trim(),
+          passwordHash,
+          role: input.role,
+          isActive: true,
+          emailVerifiedAt: now,
+          bio: '',
+          avatarUrl: null,
           createdAt: now,
+          updatedAt: now,
         };
+        const emailData: EmailDocument = { userId, createdAt: now };
+        const refresh = prepareRefreshToken(userId, now, 0);
+        const accessToken = generateAccessToken({ userId, role: userData.role, sessionId: refresh.ref.id });
 
         transaction.create(emailRef, emailData);
         transaction.create(userRef, userData);
+        transaction.create(refresh.ref, refresh.data);
+        transaction.delete(otpRef);
+        return {
+          user: this.sanitizeUser(userData),
+          accessToken,
+          refreshToken: refresh.value,
+        };
       });
+      if (!created) {
+        throw new AppError(400, 'OTP_INVALID', 'Mã xác nhận sai hoặc đã hết hiệu lực. Bạn có thể yêu cầu mã mới.');
+      }
+      return created;
     } catch (err: unknown) {
       if (err instanceof AppError) {
         throw err;
@@ -95,30 +147,6 @@ export class AuthService {
       }
       throw err;
     }
-
-    // NFR-05: Issue access token + refresh token
-    const accessToken = generateAccessToken({ userId, role: input.role });
-    const refreshToken = generateRefreshToken();
-    const tokenHash = hashToken(refreshToken);
-
-    const refreshExpiry = Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    const tokenRef = db.collection('refresh_tokens').doc(tokenHash);
-
-    const tokenDoc: RefreshTokenDocument = {
-      userId,
-      tokenHash,
-      expiresAt: refreshExpiry,
-      createdAt: now,
-      revokedAt: null,
-    };
-
-    await tokenRef.set(tokenDoc);
-
-    return {
-      user: this.sanitizeUser(userData),
-      accessToken,
-      refreshToken,
-    };
   }
 
   /**
@@ -133,100 +161,66 @@ export class AuthService {
   }> {
     const normalizedEmail = input.email.trim().toLowerCase();
 
-    // 1. Find user by normalized email
-    const emailRef = db.collection('emails').doc(normalizedEmail);
-    const emailSnap = await emailRef.get();
-
-    // UC-02 2a: Do NOT reveal if email exists. Generic 401.
-    if (!emailSnap.exists) {
+    const email = (await db.collection('emails').doc(normalizedEmail).get()).data() as EmailDocument | undefined;
+    const userRef = email && db.collection('users').doc(email.userId);
+    const userData = (await userRef?.get())?.data() as UserDocument | undefined;
+    const passwordMatch = await verifyPassword(input.password, userData?.passwordHash);
+    if (!userRef || !userData || !passwordMatch) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Thông tin đăng nhập không chính xác');
     }
 
-    const { userId } = emailSnap.data() as EmailDocument;
-    const userRef = db.collection('users').doc(userId);
-    const userSnap = await userRef.get();
-
-    if (!userSnap.exists) {
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Thông tin đăng nhập không chính xác');
-    }
-
-    const userData = userSnap.data() as UserDocument;
-
-    // 2. Verify password with bcrypt
-    const passwordMatch = await bcrypt.compare(input.password, userData.passwordHash);
-    if (!passwordMatch) {
-      // UC-02 2a: Do NOT reveal if email exists. Generic 401.
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Thông tin đăng nhập không chính xác');
-    }
-
-    // 3. Check isActive flag after verifying credentials (Diagram 4.2 step 11)
-    // UC-02 2b, AC-30: Deactivated account rejected with 403
     if (!userData.isActive) {
       throw new AppError(403, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa');
     }
 
-    // 4. Issue access token and rotating refresh token
-    const accessToken = generateAccessToken({ userId: userData.id, role: userData.role });
-    const refreshToken = generateRefreshToken();
-    const tokenHash = hashToken(refreshToken);
+    const upgradedHash = canUpgradePassword(input.password, userData.passwordHash)
+      ? await hashPassword(input.password)
+      : undefined;
 
-    const now = Timestamp.now();
-    const refreshExpiry = Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    const tokenRef = db.collection('refresh_tokens').doc(tokenHash);
+    return db.runTransaction(async (transaction) => {
+      const latest = (await transaction.get(userRef)).data() as UserDocument | undefined;
+      if (!latest?.isActive || latest.sessionVersion !== userData.sessionVersion ||
+          latest.passwordHash !== userData.passwordHash) {
+        throw new AppError(409, 'ACCOUNT_CHANGED', 'Tài khoản vừa thay đổi. Vui lòng thử đăng nhập lại.');
+      }
+      const sessionVersion = latest.sessionVersion ?? 0;
+      const refresh = prepareRefreshToken(latest.id, Timestamp.now(), sessionVersion);
+      transaction.create(refresh.ref, refresh.data);
+      if (upgradedHash) transaction.update(userRef, { passwordHash: upgradedHash });
 
-    const tokenDoc: RefreshTokenDocument = {
-      userId: userData.id,
-      tokenHash,
-      expiresAt: refreshExpiry,
-      createdAt: now,
-      revokedAt: null,
-    };
-
-    await tokenRef.set(tokenDoc);
-
-    return {
-      user: this.sanitizeUser(userData),
-      accessToken,
-      refreshToken,
-    };
+      return {
+        user: this.sanitizeUser(latest),
+        accessToken: generateAccessToken({ userId: latest.id, role: latest.role, sessionVersion, sessionId: refresh.ref.id }),
+        refreshToken: refresh.value,
+      };
+    });
   }
 
   /**
    * UC-02: Làm mới phiên (Session Refresh with Token Rotation)
    * Traced rules: NFR-05, AC-30, Diagram 4.3 steps 4–12.
    */
-  public async refresh(rawRefreshToken: string): Promise<{
+  public async refresh(rawRefreshToken: unknown): Promise<{
     accessToken: string;
     refreshToken: string;
     user: UserResponse;
   }> {
-    if (!rawRefreshToken) {
+    if (!isRefreshToken(rawRefreshToken)) {
       throw new AppError(401, 'TOKEN_INVALID', 'Refresh token không hợp lệ hoặc thiếu');
     }
 
-    const tokenHash = hashToken(rawRefreshToken);
-    const tokenRef = db.collection('refresh_tokens').doc(tokenHash);
-
-    return await db.runTransaction(async (transaction) => {
-      const tokenSnap = await transaction.get(tokenRef);
-      if (!tokenSnap.exists) {
-        throw new AppError(401, 'TOKEN_INVALID', 'Refresh token không tồn tại');
+    return db.runTransaction(async (transaction) => {
+      const session = await readRefreshSession(transaction, rawRefreshToken);
+      if (!session || session.token.revokedAt !== null) {
+        throw new AppError(401, 'TOKEN_INVALID', 'Refresh token không hợp lệ hoặc đã bị thu hồi');
       }
 
-      const tokenData = tokenSnap.data() as RefreshTokenDocument;
-
-      // Check revoked
-      if (tokenData.revokedAt !== null) {
-        throw new AppError(401, 'TOKEN_INVALID', 'Refresh token đã bị thu hồi');
-      }
-
-      // Check expired
-      if (tokenData.expiresAt.toDate() <= new Date()) {
+      if (session.token.expiresAt.toMillis() <= Date.now()) {
         throw new AppError(401, 'TOKEN_INVALID', 'Refresh token đã hết hạn');
       }
 
       // Check user still active
-      const userRef = db.collection('users').doc(tokenData.userId);
+      const userRef = db.collection('users').doc(session.token.userId);
       const userSnap = await transaction.get(userRef);
 
       if (!userSnap.exists) {
@@ -239,31 +233,23 @@ export class AuthService {
       if (!userData.isActive) {
         throw new AppError(401, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa');
       }
+      const sessionVersion = userData.sessionVersion ?? 0;
+      if ((session.token.sessionVersion ?? 0) !== sessionVersion) {
+        throw new AppError(401, 'TOKEN_INVALID', 'Phiên đăng nhập đã bị thu hồi');
+      }
 
-      // Rotate refresh token (revoke old, create new)
       const now = Timestamp.now();
-      transaction.update(tokenRef, { revokedAt: now });
+      const refresh = prepareRefreshToken(userData.id, now, sessionVersion, session.rootRef.id);
+      transaction.update(session.tokenRef, { revokedAt: now });
+      transaction.create(refresh.ref, refresh.data);
 
-      const newRefreshToken = generateRefreshToken();
-      const newTokenHash = hashToken(newRefreshToken);
-      const newExpiry = Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
-      const newTokenRef = db.collection('refresh_tokens').doc(newTokenHash);
-
-      const newTokenDoc: RefreshTokenDocument = {
-        userId: userData.id,
-        tokenHash: newTokenHash,
-        expiresAt: newExpiry,
-        createdAt: now,
-        revokedAt: null,
-      };
-
-      transaction.create(newTokenRef, newTokenDoc);
-
-      const accessToken = generateAccessToken({ userId: userData.id, role: userData.role });
+      const accessToken = generateAccessToken({
+        userId: userData.id, role: userData.role, sessionVersion, sessionId: session.rootRef.id,
+      });
 
       return {
         accessToken,
-        refreshToken: newRefreshToken,
+        refreshToken: refresh.value,
         user: this.sanitizeUser(userData),
       };
     });
@@ -273,20 +259,32 @@ export class AuthService {
    * UC-02: Đăng xuất (Logout)
    * Traced rules: FR-02, NFR-05, AC-41, Diagram 4.4 steps 1–7.
    */
-  public async logout(rawRefreshToken: string | undefined): Promise<void> {
-    if (!rawRefreshToken) {
+  public async logout(rawRefreshToken: unknown, authorization?: string): Promise<void> {
+    if (!isRefreshToken(rawRefreshToken)) {
+      if (!authorization?.startsWith('Bearer ')) return;
+      let payload;
+      try {
+        payload = verifyAccessToken(authorization.slice(7));
+      } catch {
+        return;
+      }
+      if (!payload.sessionId) return;
+      const rootRef = db.collection('refresh_tokens').doc(payload.sessionId);
+      await db.runTransaction(async (transaction) => {
+        const root = await transaction.get(rootRef);
+        if (root.get('userId') === payload.userId && !root.get('sessionRevokedAt')) {
+          transaction.update(rootRef, { sessionRevokedAt: FieldValue.serverTimestamp() });
+        }
+      });
       return;
     }
 
-    const tokenHash = hashToken(rawRefreshToken);
-    const tokenRef = db.collection('refresh_tokens').doc(tokenHash);
-
-    const tokenSnap = await tokenRef.get();
-    if (tokenSnap.exists) {
-      await tokenRef.update({
-        revokedAt: FieldValue.serverTimestamp(),
-      });
-    }
+    await db.runTransaction(async (transaction) => {
+      const session = await readRefreshSession(transaction, rawRefreshToken);
+      if (session) {
+        transaction.update(session.rootRef, { sessionRevokedAt: FieldValue.serverTimestamp() });
+      }
+    });
   }
 
   /**
@@ -304,6 +302,37 @@ export class AuthService {
     }
 
     return this.sanitizeUser(userData);
+  }
+
+  public async updateProfile(userId: string, input: ProfileInput) {
+    const ref = db.collection('users').doc(userId);
+    return db.runTransaction(async (transaction) => {
+      const current = (await transaction.get(ref)).data() as UserDocument | undefined;
+      if (!current?.isActive) throw new AppError(401, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa.');
+      const updates = { displayName: input.displayName, bio: input.bio, updatedAt: Timestamp.now() };
+      transaction.update(ref, updates);
+      return this.sanitizeUser({ ...current, ...updates });
+    });
+  }
+
+  public async changePassword(userId: string, input: PasswordChangeInput) {
+    const ref = db.collection('users').doc(userId);
+    const current = (await ref.get()).data() as UserDocument | undefined;
+    if (!current?.isActive) throw new AppError(401, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa.');
+    if (!await verifyPassword(input.currentPassword, current.passwordHash)) {
+      throw new AppError(403, 'INCORRECT_PASSWORD', 'Mật khẩu hiện tại không đúng.');
+    }
+    const passwordHash = await hashPassword(input.newPassword);
+    await db.runTransaction(async (transaction) => {
+      const latest = (await transaction.get(ref)).data() as UserDocument | undefined;
+      if (!latest?.isActive) throw new AppError(401, 'ACCOUNT_DISABLED', 'Tài khoản đã bị vô hiệu hóa.');
+      if (latest.passwordHash !== current.passwordHash || latest.sessionVersion !== current.sessionVersion) {
+        throw new AppError(409, 'ACCOUNT_CHANGED', 'Tài khoản vừa thay đổi. Hãy đăng nhập lại.');
+      }
+      transaction.update(ref, {
+        passwordHash, sessionVersion: (latest.sessionVersion ?? 0) + 1, updatedAt: Timestamp.now(),
+      });
+    });
   }
 }
 

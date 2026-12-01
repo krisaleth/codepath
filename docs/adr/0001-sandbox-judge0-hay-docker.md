@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Trạng thái** | Đề xuất, chờ kết quả spike sandbox ở M1 |
+| **Trạng thái** | Chọn phương án Docker cho Python 3, JavaScript và C++17 |
 | **Ngày** | 25/10/2026 |
 | **Nguồn câu hỏi** | `requirements.md` §10, câu 1 |
 | **Yêu cầu liên quan** | BR-10, BR-13, NFR-07, NFR-10, NFR-20, §3.6, AC-16, AC-17, AC-18 |
@@ -169,7 +169,11 @@ Làm phương án B trước. Chỉ thử A khi B không đạt tiêu chí bắt
 
 | Mục | Phương án | Kết quả | Ghi chú |
 |---|---|---|---|
-| (chưa chạy) | | | |
+| 1–3, 6, 9 | Docker Desktop với Linux containers | Ba ngôn ngữ nhận stdin và trả stdout. Python, JavaScript và C++17 đã được xác minh qua bài nhân đôi. Đã kiểm tra lỗi cú pháp JavaScript và lỗi biên dịch C++. | RAM đỉnh được đọc từ bộ đếm cgroup khi có. |
+| 4–5 | Container riêng cho từng lượt chạy | Đã xác minh các container thử nghiệm được dọn, thư mục chương trình chỉ đọc, tiến trình Python chỉ nhận môi trường của image và không thấy Docker socket hay khóa gateway. | Kiểm thử giới hạn tiến trình ở tải cao vẫn thuộc M1. |
+| 10 | Gateway Docker riêng | API gửi yêu cầu HTTP có xác thực trên mạng Compose nội bộ. Gateway tạo container thực thi qua Docker socket. | Kết nối local dùng HTTP nội bộ. API ở chế độ production yêu cầu HTTPS. |
+
+Chạy thử và kiểm tra lời giải là yêu cầu đồng bộ. Bài nộp được chấm bất đồng bộ qua BullMQ và Redis. Mỗi container dùng chương trình giám sát riêng để giới hạn thời gian, gom đầu ra và lấy bộ đếm bộ nhớ. Gateway mặc định xử lý tối đa hai lần chạy cùng lúc. Kịch bản kiểm thử tải và số đo nằm trong báo cáo bàn giao.
 
 ## 8. Hệ quả và tài liệu cần cập nhật khi chốt
 
@@ -182,6 +186,7 @@ Làm phương án B trước. Chỉ thử A khi B không đạt tiêu chí bắt
 
 ## 9. Nguồn
 
+- [Linux kernel và bộ đếm cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) mô tả `memory.peak` và `memory.events`.
 - [Judge0, trang releases](https://github.com/judge0/judge0/releases): v1.13.1 (18/04/2024) là bản mới nhất và vá 3 CVE.
 - [Judge0, issue #543: hỗ trợ cgroup v2](https://github.com/judge0/judge0/issues/543): cách ép cgroup v1.
 - [Tanto Security, lỗ hổng thoát sandbox của Judge0](https://tantosec.com/blog/judge0/): chi tiết CVE, `--privileged`, `enable_network`, PostgreSQL nội bộ.

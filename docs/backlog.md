@@ -1,8 +1,8 @@
 # Backlog
 
-> File này được sinh tự động bởi `tools/generate_backlog.py` từ `use-case.md` và `requirements.md`. Không sửa tay: sửa tài liệu nguồn rồi chạy lại công cụ.
+> File này được sinh tự động bởi `apps/tools/generate_backlog.py` từ `use-case.md` và `requirements.md`. Không sửa tay: sửa tài liệu nguồn rồi chạy lại công cụ.
 
-Tổng cộng 43 mục. Tạo issue lên GitHub bằng `python tools/create_issues.py --apply` (mặc định chỉ chạy thử).
+Tổng cộng 43 mục. Tạo issue lên GitHub bằng `python apps/tools/create_issues.py --apply` (mặc định chỉ chạy thử).
 
 ## M0 Tài liệu và thiết lập repo
 

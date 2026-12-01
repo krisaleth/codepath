@@ -1,12 +1,18 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
-import { User, AuthResponse } from '../types/auth';
-import { apiFetch, setAccessToken } from '../api/client';
+import { User, AuthResponse, ProfileInput, RegistrationInput, EmailOtpChallenge } from '../types/auth';
+import { apiFetch, apiFetchBlob, refreshSession, setAccessToken } from '../api/client';
 
 interface AuthContextType {
   user: User | null;
+  avatarSrc?: string;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string, role: 'LEARNER' | 'INSTRUCTOR') => Promise<void>;
+  requestRegistration: (input: RegistrationInput) => Promise<EmailOtpChallenge>;
+  verifyRegistration: (input: RegistrationInput, challengeId: string, otp: string) => Promise<void>;
+  updateProfile: (input: ProfileInput) => Promise<void>;
+  updateAvatar: (image?: { file: File; type: string }) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  resetPassword: (email: string, challengeId: string, otp: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -15,7 +21,10 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [avatarImage, setAvatarImage] = useState<{ userId: string; avatarId: string; url: string }>();
   const hasInitialized = useRef(false);
+  const userId = user?.id;
+  const avatarId = user?.avatarId;
 
   // Initialize session on mount via refresh endpoint (NFR-05)
   // Protected against React 18 StrictMode double-mount race conditions
@@ -25,21 +34,34 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     async function initAuth() {
       try {
-        const res = await apiFetch<AuthResponse>('/auth/refresh', { method: 'POST' });
-        if (res?.data) {
-          setAccessToken(res.data.accessToken);
-          setUser(res.data.user);
-        }
-      } catch {
-        // User not logged in or cookie expired - remain unauthenticated
-        setAccessToken(null);
-        setUser(null);
+        const session = await refreshSession();
+        setUser(session?.user ?? null);
       } finally {
         setIsLoading(false);
       }
     }
     initAuth();
   }, []);
+
+  useEffect(() => {
+    if (!userId || !avatarId) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    void apiFetchBlob('/auth/me/avatar', controller.signal).then((image) => {
+      if (!controller.signal.aborted) {
+        url = URL.createObjectURL(image);
+        setAvatarImage({ userId, avatarId, url });
+      }
+    }).catch(() => {});
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [userId, avatarId]);
+
+  const avatarSrc = avatarId
+    ? (avatarImage?.userId === userId && avatarImage?.avatarId === avatarId ? avatarImage.url : undefined)
+    : user?.avatarUrl ?? undefined;
 
   const login = async (email: string, password: string): Promise<void> => {
     const res = await apiFetch<AuthResponse>('/auth/login', {
@@ -50,31 +72,68 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(res.data.user);
   };
 
-  const register = async (
-    email: string,
-    password: string,
-    displayName: string,
-    role: 'LEARNER' | 'INSTRUCTOR'
-  ): Promise<void> => {
-    const res = await apiFetch<AuthResponse>('/auth/register', {
+  const requestRegistration = async (input: RegistrationInput): Promise<EmailOtpChallenge> => {
+    const res = await apiFetch<{ data: EmailOtpChallenge }>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password, displayName, role }),
+      body: JSON.stringify(input),
+    });
+    return res.data;
+  };
+
+  const verifyRegistration = async (
+    input: RegistrationInput,
+    challengeId: string,
+    otp: string
+  ): Promise<void> => {
+    const res = await apiFetch<AuthResponse>('/auth/register/verify', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, challengeId, otp }),
     });
     setAccessToken(res.data.accessToken);
     setUser(res.data.user);
   };
 
   const logout = async (): Promise<void> => {
-    try {
-      await apiFetch('/auth/logout', { method: 'POST' });
-    } finally {
+    await apiFetch('/auth/logout', { method: 'POST' });
+    setAccessToken(null);
+    setUser(null);
+  };
+
+  const updateProfile = async (input: ProfileInput) => {
+    const response = await apiFetch<{ data: { user: User } }>('/auth/me', {
+      method: 'PATCH', body: JSON.stringify(input),
+    });
+    setUser(response.data.user);
+  };
+
+  const updateAvatar = async (image?: { file: File; type: string }) => {
+    const { data } = await apiFetch<{ data: { user: User } }>('/auth/me/avatar', image ? {
+      method: 'PUT', body: image.file, headers: { 'Content-Type': image.type },
+    } : { method: 'DELETE' });
+    setUser((current) => current?.id === data.user.id
+      ? { ...current, avatarId: data.user.avatarId, avatarUrl: data.user.avatarUrl }
+      : current);
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await apiFetch('/auth/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+    setAccessToken(null);
+    setUser(null);
+  };
+
+  const resetPassword = async (email: string, challengeId: string, otp: string, newPassword: string) => {
+    await apiFetch('/auth/password/reset', {
+      method: 'POST', body: JSON.stringify({ email, challengeId, otp, newPassword }),
+    });
+    if (user?.email.toLowerCase() === email.trim().toLowerCase()) {
       setAccessToken(null);
       setUser(null);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, avatarSrc, isLoading, login, requestRegistration, verifyRegistration,
+      updateProfile, updateAvatar, changePassword, resetPassword, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -7,3 +7,33 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+@layer components {
+  .navigation-link {
+    @apply rounded-lg font-semibold text-slate-600 motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600;
+  }
+  .navigation-link:hover { @apply bg-slate-100 text-brand-700; }
+  .navigation-link[aria-current='page'] { @apply bg-brand-50 text-brand-700; }
+  .lesson-prose { @apply min-w-0 break-words text-base leading-relaxed; }
+  .lesson-prose p { @apply my-2; }
+  .lesson-prose h1 { @apply mb-2 mt-5 text-3xl font-bold; }
+  .lesson-prose h2 { @apply mb-2 mt-5 text-2xl font-bold; }
+  .lesson-prose h3 { @apply mb-2 mt-4 text-xl font-semibold; }
+  .lesson-prose h4, .lesson-prose h5, .lesson-prose h6 { @apply mb-1.5 mt-3 text-lg font-semibold; }
+  .lesson-prose a { @apply text-brand-700 underline; }
+  .lesson-prose ul { @apply my-2 list-disc pl-6; }
+  .lesson-prose ol { @apply my-2 list-decimal pl-6; }
+  .lesson-prose blockquote { @apply my-3 border-l-4 border-brand-100 pl-4 text-gray-600; }
+  .lesson-prose code { @apply rounded bg-gray-100 px-1 text-sm; }
+  .lesson-prose pre { @apply my-3 overflow-auto rounded-lg bg-gray-100 p-3; }
+  .lesson-prose pre code { @apply p-0; }
+  .lesson-prose hr { @apply my-4 border-gray-200; }
+  .lesson-prose img { @apply my-3 h-auto max-w-full rounded-lg; }
+  .lesson-table-scroll, .lesson-prose .tableWrapper { @apply my-3 overflow-x-auto; }
+  .lesson-prose table { @apply w-full border-collapse; }
+  .lesson-prose th, .lesson-prose td { @apply relative min-w-[4rem] border border-gray-300 px-3 py-1.5 text-left align-top; }
+  .lesson-prose th { @apply bg-gray-100 font-semibold; }
+  .lesson-prose td p, .lesson-prose th p { @apply my-0; }
+  .lesson-prose .selectedCell::after { @apply pointer-events-none absolute inset-0 bg-brand-100/60 content-['']; }
+  .lesson-prose .ProseMirror-selectednode img { @apply ring-2 ring-brand-500; }
+}

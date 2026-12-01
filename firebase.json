@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "rules": "firestore.rules",
+    "rules": "apps/firestore.rules",
     "indexes": "firestore.indexes.json"
   },
   "emulators": {
@@ -13,6 +13,6 @@
       "port": 4000,
       "host": "0.0.0.0"
     },
-    "singleProjectMode": true
+    "singleProjectMode": false
   }
 }

@@ -1,0 +1,19 @@
+services:
+  api:
+    environment:
+      FIREBASE_PROJECT_ID: "${CODEPATH_FIREBASE_PROJECT_ID:?Set CODEPATH_FIREBASE_PROJECT_ID}"
+      FIRESTORE_EMULATOR_HOST: !reset null
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-adc.json
+      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env.firestore}"
+    volumes:
+      - type: bind
+        source: "${CODEPATH_ADC_FILE:?Set CODEPATH_ADC_FILE}"
+        target: /run/secrets/google-adc.json
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on: !override
+      redis:
+        condition: service_healthy
+  redis:
+    ports: !reset []

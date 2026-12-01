@@ -67,7 +67,7 @@ sequenceDiagram
   participant SB as Sandbox
 
   L->>FE: Nhấn Nộp bài
-  FE->>API: POST /submissions (bài tập, ngôn ngữ, mã nguồn)
+  FE->>API: POST /learning/courses/courseId/lessons/lessonId/submissions
   API->>API: Xác thực, kiểm tra tài khoản còn hoạt động, kiểm tra dữ liệu
   API->>DB: Kiểm tra đã ghi danh và khóa học PUBLISHED hoặc ARCHIVED
   DB-->>API: Kết quả kiểm tra
@@ -84,7 +84,7 @@ sequenceDiagram
 
     par Giao diện cập nhật kết quả
       loop Cho đến khi có verdict cuối hoặc INTERNAL_ERROR
-        FE->>API: GET /submissions/id
+        FE->>API: GET /learning/courses/courseId/lessons/lessonId/submissions/id
         API->>DB: Đọc trạng thái và kết quả
         DB-->>API: Dữ liệu bài nộp
         alt Đã có verdict cuối
@@ -173,7 +173,7 @@ sequenceDiagram
     end
   end
 
-  FE->>API: GET /submissions/id
+  FE->>API: GET /learning/courses/courseId/lessons/lessonId/submissions/id
   API-->>FE: Trạng thái INTERNAL_ERROR
   Note over FE: Báo lỗi hệ thống, không tính vào lần nộp của người học
 
@@ -186,7 +186,7 @@ sequenceDiagram
   API->>DB: Truy vấn danh sách
   DB-->>API: Danh sách bài nộp lỗi
   API-->>ST: Danh sách bài nộp lỗi
-  ST->>API: POST /submissions/id/rejudge
+  ST->>API: POST /admin/submissions/id/rejudge hoặc endpoint của giảng viên
   API->>DB: Kiểm tra đang INTERNAL_ERROR, tạo bản ghi kết quả mới, trạng thái QUEUED
   API->>Q: Thêm job (mã bài nộp)
   API-->>ST: Đã đưa vào hàng đợi
@@ -431,6 +431,7 @@ sequenceDiagram
   participant FE as Frontend
   participant API as API
   participant DB as Firestore
+  participant SMTP as Máy chủ email
 
   K->>FE: Nhập email, mật khẩu, tên hiển thị, vai trò
   FE->>API: POST /auth/register
@@ -440,18 +441,27 @@ sequenceDiagram
     API-->>FE: Lỗi 400 hoặc 429
     FE-->>K: Báo lỗi từng trường, giữ dữ liệu đã nhập
   else Hợp lệ
-    API->>API: Băm mật khẩu
-    API->>DB: Tạo tài khoản đang hoạt động
-
+    API->>DB: Kiểm tra email và lưu mã xác nhận dạng băm
     alt Email đã tồn tại
-      DB-->>API: Document email đã tồn tại (ALREADY_EXISTS)
       API-->>FE: Lỗi 409
       FE-->>K: Báo email đã tồn tại, giữ dữ liệu đã nhập
-    else Tạo được
-      DB-->>API: Tài khoản mới
-      API->>API: Cấp access token và refresh token
-      API-->>FE: Access token, refresh token trong cookie httpOnly
-      FE-->>K: Đã đăng nhập, chuyển đến trang chủ
+    else Có thể gửi mã
+      API->>SMTP: Gửi OTP tới email đăng ký
+      alt Gửi email thất bại
+        API-->>FE: Lỗi 503
+      else Máy chủ thư chấp nhận
+        API-->>FE: 202, mã yêu cầu xác nhận
+        K->>FE: Nhập OTP nhận được qua email
+        FE->>API: POST /auth/register/verify
+        API->>DB: Kiểm tra OTP và số lần thử
+        alt OTP sai, hết hạn hoặc đã dùng
+          API-->>FE: Lỗi 400
+        else OTP hợp lệ
+          API->>DB: Tiêu thụ mã và tạo tài khoản với mật khẩu băm trong cùng giao dịch
+          API-->>FE: 201, access token và cookie refresh token HttpOnly
+          FE-->>K: Đã đăng nhập, chuyển đến trang chủ
+        end
+      end
     end
   end
 ```
@@ -459,8 +469,9 @@ sequenceDiagram
 | Bước | Hành động | Ràng buộc liên quan |
 |---|---|---|
 | 1–5 | Kiểm tra tần suất và dữ liệu vào; chỉ nhận vai trò `LEARNER` hoặc `INSTRUCTOR`, từ chối `ADMIN` | UC-01 (3b, 3c), NFR-03, NFR-06, AC-31 |
-| 6–10 | Băm mật khẩu, tạo tài khoản; email trùng bị chặn, giữ lại dữ liệu đã nhập | UC-01 (3a), NFR-01, NFR-13 |
-| 11–14 | Cấp phiên và đăng nhập luôn sau khi đăng ký | UC-01 (5), NFR-05 |
+| Gửi mã | Kiểm tra email trùng và gửi OTP | UC-01 (3), NFR-13 |
+| Xác nhận | Kiểm tra mã còn hiệu lực, băm mật khẩu và tạo tài khoản | UC-01 (4), NFR-01, NFR-13 |
+| Cấp phiên | Đăng nhập sau khi xác nhận email và tạo tài khoản | UC-01 (5), NFR-05 |
 
 ### 4.2 Đăng nhập
 
@@ -583,7 +594,7 @@ sequenceDiagram
 
 1. **Email trùng.** Sơ đồ dựa vào việc tạo document có ID xác định (document theo email đã chuẩn hóa, ghi cùng document người dùng trong một transaction hoặc batch) thay vì kiểm tra rồi mới tạo, để hai yêu cầu đồng thời không tạo hai tài khoản. NFR-13 đã nêu cách này. Mã lỗi 409 chỉ để minh họa.
 2. **Thứ tự kiểm tra khi đăng nhập.** Chỉ báo "tài khoản bị vô hiệu hóa" sau khi mật khẩu đã đúng, để người lạ không dò được email nào tồn tại (UC-02, 2a). Vì vậy sơ đồ so khớp mật khẩu trước khi xét `isActive`.
-3. **Nơi lưu refresh token.** Muốn thu hồi khi đăng xuất thì máy chủ phải lưu refresh token (hoặc bản băm của nó). NFR-05 chưa nói lưu ở Firestore hay Redis, và chưa nói có xoay vòng token mỗi lần làm mới hay không. Sơ đồ ghi Firestore cho đơn giản (document có ID là bản băm của token, kèm hạn dùng).
+3. **Nơi lưu refresh token.** API lưu bản băm SHA-256 và hạn dùng trong Firestore. Mỗi lần làm mới, một giao dịch thu hồi refresh token hiện tại và cấp token mới. Khi đăng xuất, API thu hồi mọi refresh token thuộc phiên đó, kể cả khi các yêu cầu làm mới và đăng xuất xảy ra cùng lúc.
 4. **Kiểm tra `isActive` mỗi yêu cầu.** Mỗi yêu cầu cần thêm một lượt đọc Firestore (tính phí theo lượt đọc). Có thể đệm kết quả ngắn hạn để giảm tải, nhưng khi đó việc vô hiệu hóa (UC-22) có hiệu lực chậm hơn "từ yêu cầu kế tiếp" mà AC-30 yêu cầu.
 
 ---
@@ -1032,7 +1043,7 @@ sequenceDiagram
 | 18–19 | Chưa ghi danh và mục không xem thử thì 403, không trả nội dung | UC-07 (3a), BR-05, AC-01, AC-11 |
 | 20–24 | Hiển thị theo loại mục; CODING không kèm test ẩn, QUIZ không kèm đáp án đúng | UC-07 (4), BR-09, NFR-08 |
 
-### 9.2 Đánh dấu hoàn thành
+### 9.2 Xác nhận đã đọc và lưu tiến độ video
 
 ```mermaid
 sequenceDiagram
@@ -1042,8 +1053,13 @@ sequenceDiagram
   participant API as API
   participant DB as Firestore
 
-  L->>FE: Nhấn Đánh dấu hoàn thành (mục TEXT hoặc VIDEO)
-  FE->>API: PUT /lessons/id/progress
+  alt Mục TEXT
+    L->>FE: Cuộn đến cuối bài và nhấn Tôi đã đọc xong
+    FE->>API: PUT /learning/courses/{courseId}/lessons/{lessonId}/completion
+  else Mục VIDEO
+    L->>FE: Xem video trong trình phát
+    FE->>API: PUT /learning/courses/{courseId}/lessons/{lessonId}/video-progress
+  end
   API->>API: Xác thực, kiểm tra tài khoản còn hoạt động
   API->>DB: Bắt đầu transaction, đọc mục học, ghi danh và document tiến độ
   DB-->>API: Mục học, ghi danh, tiến độ nếu có
@@ -1054,18 +1070,12 @@ sequenceDiagram
   else Chưa ghi danh
     API-->>FE: Lỗi 403
     FE-->>L: Yêu cầu ghi danh
-  else Mục không phải TEXT hoặc VIDEO
-    API-->>FE: Lỗi 400
+  else Loại mục không hỗ trợ thao tác
+    API-->>FE: Lỗi 422
     FE-->>L: Hiển thị lỗi
   else Hợp lệ
-    alt Đã hoàn thành từ trước
-      API-->>FE: Trạng thái hiện tại, không tạo thêm
-    else Chưa hoàn thành
-      API->>DB: Ghi document tiến độ (ID gồm người học và mục học) là hoàn thành
-      DB-->>API: Đã ghi
-    end
-    API->>DB: Đếm mục hoàn thành của người học trong khóa và tổng số mục hiện có
-    DB-->>API: Hai số liệu
+    API->>DB: Ghi xác nhận đọc hoặc hợp nhất các đoạn đã phát và hoàn thành video ở mức 90%
+    DB-->>API: Đã lưu tiến độ
     API->>API: Phần trăm tiến độ bằng hoàn thành chia tổng, làm tròn xuống
     API-->>FE: Mục hoàn thành, phần trăm tiến độ mới
     FE-->>L: Cập nhật dấu hoàn thành và thanh tiến độ
@@ -1074,13 +1084,10 @@ sequenceDiagram
 
 | Bước | Hành động | Ràng buộc liên quan |
 |---|---|---|
-| 1–5 | Xác thực, đọc mục học, ghi danh và tiến độ trong transaction | UC-07 (5), BR-05 |
-| 6–7 | Mục không tồn tại | UC-07 (4a) |
-| 8–9 | Chưa ghi danh | UC-07 (3a), BR-05 |
-| 10–11 | Mục CODING và QUIZ không đánh dấu thủ công, hoàn thành theo bài nộp hoặc điểm | FR-25, §3.5 |
-| 12 | Đánh dấu lặp lại không tạo thêm bản ghi | UC-07 (5a) |
-| 13–14 | Ghi tiến độ theo người học và mục học, không tạo trùng | UC-07 (6), NFR-13, §3.5 |
-| 15–19 | Tính lại phần trăm tiến độ theo tổng số mục hiện có | UC-07 (6a), §3.5, AC-24 |
+| 1–7 | Nhận yêu cầu, xác thực và đọc mục học, ghi danh, tiến độ | UC-07 (5), BR-05 |
+| 8–13 | Xử lý mục không tồn tại, chưa ghi danh hoặc thao tác không phù hợp với loại mục | FR-25, §3.5 |
+| 14–15 | Lưu tiến độ theo người học và mục học | UC-07 (6), NFR-13, §3.5 |
+| 16–18 | Tính lại phần trăm theo tổng số mục hiện có | UC-07 (6a), §3.5, AC-24 |
 
 ### 9.3 Điểm thiết kế cần xác nhận
 

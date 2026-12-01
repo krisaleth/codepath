@@ -40,8 +40,20 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     return;
   }
 
-  // Diagram 4.3 step 13: Query Firestore to verify isActive flag on every request
-  const userDoc = await db.collection('users').doc(payload.userId).get();
+  const userRef = db.collection('users').doc(payload.userId);
+  const sessionId = payload.sessionId;
+  let userDoc;
+  let sessionDoc;
+  try {
+    if (sessionId) {
+      [userDoc, sessionDoc] = await db.getAll(userRef, db.collection('refresh_tokens').doc(sessionId));
+    } else {
+      userDoc = await userRef.get();
+    }
+  } catch (error) {
+    next(error);
+    return;
+  }
   if (!userDoc.exists) {
     next(new AppError(401, 'TOKEN_INVALID', 'Tài khoản người dùng không tồn tại'));
     return;
@@ -55,6 +67,12 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     return;
   }
 
+  if (payload.sessionVersion !== (userData.sessionVersion ?? 0) ||
+      (sessionId && (!sessionDoc?.exists || sessionDoc.get('userId') !== payload.userId || sessionDoc.get('sessionRevokedAt')))) {
+    next(new AppError(401, 'TOKEN_INVALID', 'Phiên đăng nhập đã bị thu hồi'));
+    return;
+  }
+
   req.user = {
     id: userData.id,
     email: userData.email,
@@ -63,6 +81,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     isActive: userData.isActive,
     bio: userData.bio || '',
     avatarUrl: userData.avatarUrl || null,
+    avatarId: userData.avatarId || null,
     createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate().toISOString() : new Date().toISOString(),
     updatedAt: userData.updatedAt?.toDate ? userData.updatedAt.toDate().toISOString() : new Date().toISOString(),
   };

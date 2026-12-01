@@ -1,0 +1,11 @@
+# Apply after compose.firestore.yml, with an HTTPS reverse proxy in front of web.
+# The grading gateway is hosted separately and reached over private HTTPS.
+services:
+  api:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      CORS_ORIGIN: "${CODEPATH_PUBLIC_ORIGIN:?Set an HTTPS origin}"
+      COOKIE_SECURE: "true"
+      SANDBOX_URL: "${CODEPATH_REMOTE_SANDBOX_URL:?Set the private HTTPS gateway URL}"
+      SANDBOX_TOKEN: "${SANDBOX_TOKEN:?Set the remote gateway token}"

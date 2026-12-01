@@ -5,7 +5,8 @@ export interface User {
   email: string;
   displayName: string;
   role: UserRole;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
+  avatarId?: string | null;
   bio?: string;
   createdAt: string;
 }
@@ -20,4 +21,22 @@ export interface AuthResponse {
     message: string;
     details?: unknown[];
   };
+}
+
+export interface RegistrationInput {
+  email: string;
+  password: string;
+  displayName: string;
+  role: Exclude<UserRole, 'ADMIN'>;
+}
+
+export interface EmailOtpChallenge {
+  id: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+export interface ProfileInput {
+  displayName: string;
+  bio: string;
 }
