@@ -1,0 +1,223 @@
+<mxfile host="app.diagrams.net">
+<diagram id="uc15" name="UC-15">
+<mxGraphModel grid="0" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="#000000" adaptiveColors="none">
+<root>
+<mxCell id="0"/>
+<mxCell id="1" parent="0"/>
+<mxCell id="c2" parent="1" vertex="1" value="UC-15 · Tạo bài tập coding và quản lý test case" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;align=left;strokeColor=none;fillColor=none;fontSize=21;fontStyle=1;">
+<mxGeometry x="19" y="12" width="790" height="34" as="geometry"/>
+</mxCell>
+<mxCell id="c3" parent="1" edge="1" value="" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;dashed=1;endArrow=none;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="107" as="sourcePoint"/>
+<mxPoint x="78" y="1143" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c4" parent="1" vertex="1" value="Giảng viên" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fontSize=12;fillColor=#000000;">
+<mxGeometry x="67" y="52" width="22" height="33" as="geometry"/>
+</mxCell>
+<mxCell id="c5" parent="1" vertex="1" value="Giao diện" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlLifeline;perimeter=lifelinePerimeter;size=40;align=center;verticalAlign=top;spacingTop=10;fillColor=#000000;fontSize=12;">
+<mxGeometry x="177" y="55" width="122" height="1088" as="geometry"/>
+</mxCell>
+<mxCell id="c6" parent="1" vertex="1" value="Backend CodePath" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlLifeline;perimeter=lifelinePerimeter;size=40;align=center;verticalAlign=top;spacingTop=10;fillColor=#000000;fontSize=12;">
+<mxGeometry x="349" y="55" width="122" height="1088" as="geometry"/>
+</mxCell>
+<mxCell id="c7" parent="1" vertex="1" value="Firestore" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlLifeline;perimeter=lifelinePerimeter;size=40;align=center;verticalAlign=top;spacingTop=10;fillColor=#000000;fontSize=12;">
+<mxGeometry x="519" y="55" width="122" height="1088" as="geometry"/>
+</mxCell>
+<mxCell id="c8" parent="1" vertex="1" value="Sandbox (UC-27)" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlLifeline;perimeter=lifelinePerimeter;size=40;align=center;verticalAlign=top;spacingTop=10;fillColor=#000000;fontSize=12;">
+<mxGeometry x="686" y="55" width="122" height="1088" as="geometry"/>
+</mxCell>
+<mxCell id="c9" parent="1" edge="1" value="Thêm mục CODING&#10;vào chương" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="148" as="sourcePoint"/>
+<mxPoint x="238" y="148" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c10" parent="1" edge="1" value="Nhập đề bài, ngôn ngữ,&#10;mã khởi tạo và giới hạn" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="187" as="sourcePoint"/>
+<mxPoint x="238" y="187" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c11" parent="1" edge="1" value="Thêm test công khai, test ẩn,&#10;đầu vào, đầu ra và trọng số" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="226" as="sourcePoint"/>
+<mxPoint x="238" y="226" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c12" parent="1" edge="1" value="Nhập lời giải từng ngôn ngữ,&#10;chọn Kiểm tra" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="265" as="sourcePoint"/>
+<mxPoint x="238" y="265" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c13" parent="1" edge="1" value="Gửi nội dung cần kiểm tra" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="238" y="296" as="sourcePoint"/>
+<mxPoint x="410" y="296" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c14" parent="1" edge="1" value="Đọc chủ sở hữu và&#10;trạng thái khóa học" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="327" as="sourcePoint"/>
+<mxPoint x="580" y="327" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c15" parent="1" vertex="1" value="break" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlFrame;width=44;height=18;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=5;fontSize=11;">
+<mxGeometry x="19" y="340" width="789" height="94" as="geometry"/>
+</mxCell>
+<mxCell id="c16" parent="1" vertex="1" value="[Không có quyền sửa, khóa bị khóa chỉnh sửa hoặc dữ liệu kiểm tra không hợp lệ]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="70" y="340" width="737" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c17" parent="1" edge="1" value="Trả lý do từ chối" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="393" as="sourcePoint"/>
+<mxPoint x="238" y="393" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c18" parent="1" edge="1" value="Hiển thị lỗi" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="238" y="423" as="sourcePoint"/>
+<mxPoint x="78" y="423" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c19" parent="1" vertex="1" value="loop" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlFrame;width=44;height=18;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=5;fontSize=11;">
+<mxGeometry x="19" y="449" width="789" height="100" as="geometry"/>
+</mxCell>
+<mxCell id="c20" parent="1" vertex="1" value="[Từng ngôn ngữ × từng test case, dừng ở lỗi đầu tiên]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="70" y="449" width="737" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c21" parent="1" edge="1" value="Chạy lời giải với đầu vào và giới hạn của bài" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="504" as="sourcePoint"/>
+<mxPoint x="747" y="504" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c22" parent="1" edge="1" value="Trả đầu ra và trạng thái thực thi" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="747" y="539" as="sourcePoint"/>
+<mxPoint x="410" y="539" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c23" parent="1" vertex="1" value="alt" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlFrame;width=44;height=18;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=5;fontSize=11;">
+<mxGeometry x="19" y="560" width="789" height="152" as="geometry"/>
+</mxCell>
+<mxCell id="c24" parent="1" vertex="1" value="[Có lỗi thực thi hoặc đầu ra khác mong đợi]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="70" y="560" width="737" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c25" parent="1" edge="1" value="Trả test lỗi và nguyên nhân" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="610" as="sourcePoint"/>
+<mxPoint x="238" y="610" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c26" parent="1" edge="1" value="" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;dashed=1;endArrow=none;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="19" y="619" as="sourcePoint"/>
+<mxPoint x="808" y="619" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c27" parent="1" vertex="1" value="[Tất cả lời giải đạt toàn bộ test]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="27" y="620" width="780" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c28" parent="1" edge="1" value="Lưu xác nhận kiểm tra&#10;theo nội dung đã chạy" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="671" as="sourcePoint"/>
+<mxPoint x="580" y="671" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c29" parent="1" edge="1" value="Thông báo kiểm tra đạt" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="702" as="sourcePoint"/>
+<mxPoint x="238" y="702" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c30" parent="1" edge="1" value="Chọn Lưu bài tập" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="751" as="sourcePoint"/>
+<mxPoint x="238" y="751" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c31" parent="1" edge="1" value="Gửi bài tập và test case" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="238" y="777" as="sourcePoint"/>
+<mxPoint x="410" y="777" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c32" parent="1" edge="1" value="Kiểm tra lại quyền sửa,&#10;trạng thái và xác nhận đã đạt" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="817" as="sourcePoint"/>
+<mxPoint x="580" y="817" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c33" parent="1" vertex="1" value="opt" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlFrame;width=44;height=18;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=5;fontSize=11;">
+<mxGeometry x="19" y="829" width="789" height="107" as="geometry"/>
+</mxCell>
+<mxCell id="c34" parent="1" vertex="1" value="[Sửa đề bài hoặc test case của bài tập đã có bài nộp]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="70" y="829" width="737" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c35" parent="1" edge="1" value="Yêu cầu xác nhận thay đổi" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="878" as="sourcePoint"/>
+<mxPoint x="238" y="878" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c36" parent="1" edge="1" value="Cảnh báo trước khi lưu" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="238" y="902" as="sourcePoint"/>
+<mxPoint x="78" y="902" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c37" parent="1" edge="1" value="Xác nhận qua giao diện để tiếp tục" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="78" y="927" as="sourcePoint"/>
+<mxPoint x="410" y="927" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c38" parent="1" vertex="1" value="alt" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;shape=umlFrame;width=44;height=18;pointerEvents=0;fillColor=none;align=left;verticalAlign=top;spacingLeft=5;fontSize=11;">
+<mxGeometry x="19" y="947" width="789" height="185" as="geometry"/>
+</mxCell>
+<mxCell id="c39" parent="1" vertex="1" value="[Khóa PUBLISHED thiếu test ẩn hoặc chưa có xác nhận đạt cho nội dung hiện tại]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="70" y="947" width="737" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c40" parent="1" edge="1" value="Từ chối lưu, nêu lý do" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="995" as="sourcePoint"/>
+<mxPoint x="238" y="995" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c41" parent="1" edge="1" value="" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;dashed=1;endArrow=none;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="19" y="1007" as="sourcePoint"/>
+<mxPoint x="808" y="1007" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c42" parent="1" vertex="1" value="[Khóa cho phép lưu]" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="27" y="1008" width="780" height="19" as="geometry"/>
+</mxCell>
+<mxCell id="c43" parent="1" edge="1" value="Lưu bài tập, test case&#10;và lời giải tham chiếu" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=block;endFill=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="1055" as="sourcePoint"/>
+<mxPoint x="580" y="1055" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c44" parent="1" edge="1" value="Trả kết quả lưu" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="410" y="1086" as="sourcePoint"/>
+<mxPoint x="238" y="1086" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c45" parent="1" edge="1" value="Hiển thị bài đã lưu" style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;endArrow=open;dashed=1;verticalAlign=bottom;spacingBottom=2;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="238" y="1117" as="sourcePoint"/>
+<mxPoint x="78" y="1117" as="targetPoint"/>
+</mxGeometry>
+</mxCell>
+<mxCell id="c46" parent="1" vertex="1" value="DRAFT / REJECTED có thể lưu nháp. Bài chưa đạt kiểm tra hoặc thiếu test ẩn sẽ chặn gửi duyệt khóa học." style="fontFamily=Arial;fontColor=#FFFFFF;strokeColor=#FFFFFF;text;fillColor=none;strokeColor=none;align=left;fontSize=11;labelBackgroundColor=#000000;">
+<mxGeometry x="21" y="1144" width="786" height="19" as="geometry"/>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
